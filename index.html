@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <script src="https://unpkg.com/react@16/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@16/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6.15.0/babel.min.js"></script>
+    <style>
+        #container {
+            padding: 50px;
+            background-color: #FFF;
+        }
+        .layout-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        @media (min-width: 1500px) {
+            .layout-wrapper {
+                flex-direction: row;
+            }
+        }
+        .logs-area {
+            width: 100%;
+            max-width: 600px;
+            min-height: 250px;
+            font-family: monospace;
+            padding: 10px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+    <script type="text/babel">
+        class Counter extends React.Component {
+            render() {
+                var textStyle = {
+                    fontSize: 72,
+                    fontFamily: "sans-serif",
+                    color: "#333",
+                    fontWeight: "bold"
+                };
+                return (
+                    <div style={textStyle}>
+                        {this.props.display}
+                    </div>
+                );
+            }
+        }
+
+        class CounterParent extends React.Component {
+            constructor(props) {
+                super(props);
+                this.state = {
+                    count: 0,
+                    logs: ""
+                };
+
+                this.increase = this.increase.bind(this);
+                this.reset = this.reset.bind(this);
+                this.showInfo = this.showInfo.bind(this);
+            }
+            componentDidMount() {
+                const savedCount = localStorage.getItem('app_counter');
+                const savedLogs = localStorage.getItem('app_logs');
+
+                if (savedCount !== null) {
+                    this.setState({ count: parseInt(savedCount, 10) });
+                }
+                if (savedLogs !== null) {
+                    this.setState({ logs: savedLogs });
+                }
+            }
+//zapisywanie do local storage
+            saveState(count, logs) {
+                localStorage.setItem('app_counter', count);
+                localStorage.setItem('app_logs', logs);
+            }
+
+            addLog(message) {
+                const time = new Date().toLocaleTimeString();
+                return `[${time}] ${message}\n` + this.state.logs;
+            }
+//kuniec zpisywania
+            reset(e) {
+                let newLogs = this.state.logs;
+
+                if (e.shiftKey) {
+                    newLogs = "";
+                } else {
+                    newLogs = this.addLog("Zresetowano licznik.");
+                }
+
+                this.setState({ count: 0, logs: newLogs }, () => {
+                    this.saveState(0, newLogs);
+                });
+            }
+
+            showInfo() {
+                const infoText = " info\nAutor: Maciej Zawada\nFunkcjonalności:\nLPM: +1 | Shift + LPM: +10\nPPM: -1 | Shift + PPM: -10\nŚPM: +5 | Shift + ŚPM: -5\nReset: Kasuje licznik | Shift + Reset: Kasuje licznik i logi\n";
+
+                const newLogs = this.addLog(infoText);
+                this.setState({ logs: newLogs }, () => {
+                    this.saveState(this.state.count, newLogs);
+                });
+            }
+
+            increase(e) {
+                e.preventDefault();
+
+                let diff = 0;
+                let actionName = "";
+
+                if (e.button === 0) {
+                    if (e.shiftKey) { diff = 10; actionName = "Shift + LPM (+10)"; }
+                    else {
+                        diff = 1;
+                        actionName = "LPM (+1)";
+                    }
+                } else if (e.button === 2) {
+                    if (e.shiftKey) {
+                        diff = -10;
+                        actionName = "Shift + PPM (-10)";
+                    }
+                    else {
+                        diff = -1;
+                        actionName = "PPM (-1)";
+                    }
+                } else if (e.button === 1) {
+                    if (e.shiftKey) {
+                        diff = -5;
+                        actionName = "Shift + ŚPM (-5)";
+                    }
+                    else { diff = 5; actionName = "ŚPM (+5)"; }
+                }
+//----------------------
+                if (diff !== 0) {
+                    const newCount = this.state.count + diff;
+                    const newLogs = this.addLog(`Klyknięto +: ${actionName}. Aktualny wynik: ${newCount}`);
+
+                    this.setState({
+                        count: newCount,
+                        logs: newLogs
+                    }, () => {
+                        this.saveState(newCount, newLogs);
+                    });
+                }
+            }
+
+            render() {
+                var backgroundStyle = {
+                    padding: 50,
+                    backgroundColor: "#FFC53A",
+                    width: 250,
+                    height: 150,
+                    borderRadius: 10,
+                    textAlign: "center"
+                };
+
+                var buttonStyle = {
+                    fontSize: "1em",
+                    width: 30,
+                    height: 30,
+                    fontFamily: "sans-serif",
+                    color: "#333",
+                    fontWeight: "bold",
+                    lineHeight: "3px",
+                    margin: "5px"
+                };
+
+                var actionButtonStyle = {
+                    ...buttonStyle,
+                    width: 80
+                };
+
+                return (
+                  <div className="layout-wrapper">
+                    <div style={backgroundStyle}>
+                        <Counter display={this.state.count} />
+                        <button
+                            onMouseDown={this.increase}
+                            onContextMenu={(e) => e.preventDefault()}
+                            style={buttonStyle}>
+                            +
+                        </button>
+                        <br/>
+                        <button onClick={this.reset} style={actionButtonStyle}>
+                            Reset
+                        </button>
+                        <button onClick={this.showInfo} style={actionButtonStyle}>
+                            Info
+                        </button>
+                    </div>
+
+                    <textarea
+                        className="logs-area"
+                        value={this.state.logs}
+                        readOnly
+                        placeholder="Klyknij coś a tu pojawi się log"
+                    />
+                  </div>
+                );
+            }
+        }
+
+        ReactDOM.render(
+            <CounterParent />,
+            document.querySelector("#container")
+        );
+    </script>
+</body>
+</html>
